@@ -1,3 +1,8 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%% MP Frequency Tagging %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% loading in LSL file and preprocessing the data
 clc; clear all; close all;
 % set relevant paths %
@@ -9,7 +14,8 @@ env = setupEnviroment11(); % a custom function which sets all the paths and prep
 clear gitPath
 %% Load single participant
 % ***see the participant number at env.data.rawFiles***
-n = 55;
+% use n=55
+n = 72;
 
 % find the participant ID
 ID = extractBefore(env.data.rawFiles(n).name, '_data');
@@ -47,13 +53,6 @@ ECG2 = ft_selectdata(cfg,ftEEG2);
 markers = dat1(cellfun(@(x) strcmp(x.info.name, 'MaxMarkers'), dat1));
 markers = markers{1};
 
-%% first look at the data
-cfg = [];
-cfg.ylim  = [-130 130];
-cfg.channel = {'all' '-ECG'}; % look at data without ECG
-cfg.preproc.demean = 'yes';
-cfg.blocksize = 50;
-ft_databrowser(cfg, ftEEG1)
 %% divide into blocks
 idxBeg = find(contains(markers.time_series, 'start'));
 idxEnd = find(contains(markers.time_series, 'stop'));
@@ -79,9 +78,9 @@ P = repmat("0",size(conditions));
 P(contains(conditions,"P1"))="P1";
 P(contains(conditions,"P2"))="P2";
 P(contains(conditions,"Dyad"))="Dyad";
+P(contains(conditions,"Trail"))="Trail";
 % find the condition type
-type = strtrim(erase(erase(erase(string(conditions),"P1"),"P2"),"Dyad"));
-type = strtrim(erase(erase(erase(string(conditions),"P1"),"P2"),"Dyad"));
+type = strtrim(erase(string(conditions), ["P1","P2","Dyadic","Diyadic","Dyad"]));
 type(type=="") = "0";
 
 trlTable1.P = P';
@@ -125,8 +124,8 @@ cfg.refchannel = {'all'}; % A1 and A2 are the ear-clips
 % Notch filters to remove 50Hz and harmonics
 cfg.lpfreq      = 70;
 cfg.lpfilter    = 'yes';
-cfg.hpfilter    = 'yes';
-cfg.hpfreq      = 0.5;
+%cfg.hpfilter    = 'yes';
+%cfg.hpfreq      = 0.5;
 cfg.bsfilter    = 'yes';
 cfg.bsfreq      = [49 51; 99 101];
 cfg.bsfilttype  = 'but';
@@ -141,7 +140,7 @@ pEEG1 = ft_appenddata([],pEEG1,EOG1);
 pEEG2 = ft_appenddata([],pEEG2,EOG2);
 %% 
 % participant 1 or 2
-I = 2; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+I = 1; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if I == 1
     curDat = pEEG1;
@@ -153,10 +152,11 @@ end
 cfg = [];
 cfg.ylim  = [-50 50];
 cfg.continuous = 'yes';
-cfg.blocksize = 30;
+cfg.hpfilter = 'yes';
+cfg.hpfreq = 0.5;
+cfg.blocksize = 50;
 
 man_artifact = ft_databrowser(cfg,curDat)
-
 save([env.paths.artifacts  ID '_man_artifact' num2str(I)], "man_artifact");
 %load([env.paths.artifacts  ID '_man_artifact'], "man_artifact");
 %% Manual: Remove Artifacts
@@ -164,7 +164,7 @@ cfg = [];
 cfg.artfctdef.reject           = 'nan';
 cfg.artfctdef.visual.artifact = man_artifact.artfctdef.visual.artifact;
 mEEG = ft_rejectartifact(cfg,curDat);
-
+%
 cfg = [];
 cfg.channel = {'all', '-EoG','-GyroX', '-GyroY', '-GyroZ'};
 mEEG = ft_preprocessing(cfg,mEEG);
@@ -174,8 +174,8 @@ cfg        = [];
 cfg.metric = 'var';  % use by default zvalue method
 cfg.method = 'summary'; % use by default summary method
 mEEG       = ft_rejectvisual(cfg,mEEG);
-
-mEEG.label(1)         % dicsover the channel from the number
+%%
+mEEG.label(5)         % dicsover the channel from the number
 %% inspct the bad channel
 cfg = [];
 cfg.ylim  = [-50 50];
@@ -184,15 +184,15 @@ cfg.blocksize = 30;
 ft_databrowser(cfg,mEEG)
 
 %% remove noisy channels to be interpolated later.
-badCh = {'T7'}; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+badCh = {'T8'};
 
-if exist('badCh','var') && ~isempty(badCh{1})
+if exist('badCh','var') && ~isempty(badCh)
     cfg = [];
     cfg.channel = badCh;
-    badChDat = ft_selectdata(cfg,mEEG);
+    badChDat = ft_selectdata(cfg, mEEG);
 
     cfg = [];
-    cfg.channel = {'all', '-EoG', '-T7', '-T8'};  %%%% YOEL FIX
+    cfg.channel = [{'all', '-EoG'}, strcat('-', badCh)];
     mEEG = ft_selectdata(cfg, mEEG);
 else
     warning('No bad channels to interpolate?');
@@ -209,14 +209,16 @@ comp = ft_componentanalysis(cfg, mEEG);
 cfg = [];
 cfg.viewmode = 'component';
 cfg.allowoverlap = 'yes';
+cfg.preproc.hpfilter = 'yes';
+cfg.preproc.hpfreq = 0.5;
 cfg.continuous = 'yes';
-cfg.blocksize = 30;
+cfg.blocksize = 35;
 cfg.layout = env.EEG.lay;
 ft_databrowser(cfg,comp);
 
 %% reject components
 cfg = [];
-cfg.component = [1 2]; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+cfg.component = [1 2 3 9]; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 dat_after_ICA = ft_rejectcomponent(cfg, comp);
 
 %% reintroduce the bad channels and interpolate them
@@ -226,7 +228,7 @@ dat_after_ICA = ft_appenddata([], dat_after_ICA, badChDat);
 % interpolate the bad channels using a custom function. see notation iside.
 cfg = [];
 cfg.badch = badCh;
-cfg.section = {'all', 'all'};
+cfg.section = {'all'};
 cfg.elec = env.EEG.elec;
 cfg.layout = env.EEG.lay;
 cfg.blocksize = 30; 
@@ -236,12 +238,15 @@ cfg        = [];
 cfg.metric = 'zvalue';  % use by default zvalue method
 cfg.method = 'summary'; % use by default summary method
 dat_after_ICA = ft_rejectvisual(cfg,dat_after_ICA);
-
+%%
+mEEG.label(2)         % dicsover the channel from the number
 %% view the data again
 cfg = [];
 cfg.ylim  = [-30 30];
+cfg.preproc.hpfilter = 'yes'
+cfg.preproc.hpfreq = 0.5
 cfg.continuous = 'yes';
-cfg.blocksize = 30;
+cfg.blocksize = 40;
 man_artifact = ft_databrowser(cfg,dat_after_ICA)
 
 %%

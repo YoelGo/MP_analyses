@@ -15,9 +15,9 @@ conds = {'4bps drumming over 40Hz', '(2)4bps O2 -40db',...    % 1 2
          '(14)Beep O19 -25db', '(15)noBeep O19 -25db',...   % 14 15
          '(16)Beep O20 -25db(30Hz)', '(17)noBeep O20 -25db(30Hz)'}      % 16 17
 %% ===================== settings =====================
-n          = 1;                         % file number in env.data.cleanFiles
-winLen     = 15;                         % window length (s)
-overlapPct = 50;                        % window overlap (%)
+n          = 2;                         % file number in env.data.cleanFiles
+winLen     = 10;                         % window length (s)
+overlapPct = 90;                        % window overlap (%)
 condSel    = [10 11];                   % conditions to plot
 channels   = {'FC1','FC2'};
 Hz         = 40;                        % frequency for the time course
