@@ -15,7 +15,7 @@ clear gitPath
 %% Load single participant
 % ***see the participant number at env.data.rawFiles***
 % use n=55
-n = 72;
+n = 70;
 
 % find the participant ID
 ID = extractBefore(env.data.rawFiles(n).name, '_data');
@@ -25,7 +25,7 @@ env.paths.curData = [env.data.rawFiles(n).folder '\'];
 % load data
 dat1 = load_xdf([env.paths.curData  env.data.rawFiles(n).name]);
 
-%% divide into the different LSL streams
+% divide into the different LSL streams
 % EEG of player 1 and 2
 EEG1    = dat1{cellfun(@(x) strcmp(x.info.name, 'Player1 EEG'), dat1)};
 EEG2    = dat1{cellfun(@(x) strcmp(x.info.name, 'Player2 EEG'), dat1)};
@@ -53,7 +53,7 @@ ECG2 = ft_selectdata(cfg,ftEEG2);
 markers = dat1(cellfun(@(x) strcmp(x.info.name, 'MaxMarkers'), dat1));
 markers = markers{1};
 
-%% divide into blocks
+% divide into blocks
 idxBeg = find(contains(markers.time_series, 'start'));
 idxEnd = find(contains(markers.time_series, 'stop'));
 
@@ -89,7 +89,7 @@ trlTable1.type = type';
 trlTable2.P = P';
 trlTable2.type = type';
 
-%% redefine trials
+% redefine trials
 % redifine trials for EEG1
 cfg = [];
 cfg.trl = trlTable1{:,1:3};
@@ -140,7 +140,7 @@ pEEG1 = ft_appenddata([],pEEG1,EOG1);
 pEEG2 = ft_appenddata([],pEEG2,EOG2);
 %% 
 % participant 1 or 2
-I = 1; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+I = 2; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 if I == 1
     curDat = pEEG1;
@@ -175,7 +175,7 @@ cfg.metric = 'var';  % use by default zvalue method
 cfg.method = 'summary'; % use by default summary method
 mEEG       = ft_rejectvisual(cfg,mEEG);
 %%
-mEEG.label(5)         % dicsover the channel from the number
+mEEG.label(9)         % dicsover the channel from the number
 %% inspct the bad channel
 cfg = [];
 cfg.ylim  = [-50 50];
@@ -184,7 +184,7 @@ cfg.blocksize = 30;
 ft_databrowser(cfg,mEEG)
 
 %% remove noisy channels to be interpolated later.
-badCh = {'T8'};
+badCh = {'T7', 'O1'};
 
 if exist('badCh','var') && ~isempty(badCh)
     cfg = [];
@@ -218,17 +218,17 @@ ft_databrowser(cfg,comp);
 
 %% reject components
 cfg = [];
-cfg.component = [1 2 3 9]; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+cfg.component = [1 3]; %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 dat_after_ICA = ft_rejectcomponent(cfg, comp);
 
 %% reintroduce the bad channels and interpolate them
 % reintroduce the bad channels
-dat_after_ICA = ft_appenddata([], dat_after_ICA, badChDat);
+%dat_after_ICA = ft_appenddata([], dat_after_ICA, badChDat);
 
 % interpolate the bad channels using a custom function. see notation iside.
 cfg = [];
 cfg.badch = badCh;
-cfg.section = {'all'};
+cfg.section = {'all', 'all'};
 cfg.elec = env.EEG.elec;
 cfg.layout = env.EEG.lay;
 cfg.blocksize = 30; 
@@ -239,7 +239,7 @@ cfg.metric = 'zvalue';  % use by default zvalue method
 cfg.method = 'summary'; % use by default summary method
 dat_after_ICA = ft_rejectvisual(cfg,dat_after_ICA);
 %%
-mEEG.label(2)         % dicsover the channel from the number
+mEEG.label(29)         % dicsover the channel from the number
 %% view the data again
 cfg = [];
 cfg.ylim  = [-30 30];

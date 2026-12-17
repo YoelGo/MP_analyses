@@ -8,7 +8,7 @@ env = setupEnviroment11(); % a custom function which sets all the paths and prep
 clear gitPath
 
 %%
-n = 'd47';   % participant ID
+n = 'd65';   % participant ID | preprocessed so far: d47, d65, d62
 nidx = find(contains({env.data.cleanFiles.name}, [n '_EEG']));
 dat1 = load(fullfile(env.data.cleanFiles(nidx(1)).folder,...
     env.data.cleanFiles(nidx(1)).name), 'dat_after_ICA').dat_after_ICA;
@@ -32,7 +32,7 @@ cfg.trlTable = dat2.trialinfo;
 dat2.trialinfo = fixMarkers(cfg);
 
 %% --- settings ---
-trls       = [15:16 19];
+trls       = [9:16 19];
 plotMode   = 'dyad';                    % 'dyad' = plot both participants | 'single' = plot one
 singleIdx  = 2;                         % used only in 'single' mode: 1 = dat1, 2 = dat2
 winLen     = 10;                        % window length (s)
@@ -208,7 +208,7 @@ for i = 1:numel(trls)
 end
 
 %% --- spectrum + Hz time course + static topographies ---
-%% --- spectrum + Hz time course + static topographies ---
+% most updated figure, including topographies with correct colour coding
 for i = 1:numel(trls)
     trlRow = trls(i);
     cond   = strjoin(string(allDat{pIdx(1)}.trialinfo{trlRow,1:2}), " ");
@@ -273,10 +273,11 @@ for i = 1:numel(trls)
     end
 
     % --- right: static topographies, EEG1 top, EEG2 bottom (own colour scale each)
+    base = 0; if strcmpi(SNR, 'yes'), base = 1; end                 % white = no signal: SNR 1 or power 0
     for k = 1:numel(pIdx)
         if numel(pIdx) == 1, axT = nexttile(7, [2 2]); else, axT = nexttile(7 + 8*(k-1), [1 2]); end
         zl   = [min(T{k}.powspctrm(:, fi)) max(T{k}.powspctrm(:, fi))];
-        f    = linspace(zl(1)/zl(2), 1, 256)';                     % colour = value / max, so 0 would be white
+        f    = max(0, (linspace(zl(1), zl(2), 256)' - base) / (zl(2) - base));   % 0 at base (and below), 1 at max
         cmap = [ones(256,1) 1-f 1-f];                              % white -> red
         cfg = [];
         cfg.layout       = env.EEG.lay;
@@ -294,12 +295,13 @@ for i = 1:numel(trls)
         axis(axT, 'tight');                                        % less white space around the head
         title(axT, labels{k}, 'FontSize', 12, 'Interpreter', 'none');
     end
-
     % --- save
     condTag = regexprep(char(cond), '[^\w-]', '_');
     fname = sprintf('nonlinked_%s_%s_trl%d_%gsecWindow_FFT_%gHz_SNR-%s_%s.jpg', ...
                     strjoin(unique(IDs, 'stable'), '_'), plotMode, trlRow, winLen, Hz, SNR, condTag);
-    %saveas(gcf, fullfile(figDir, fname));
+    figDir = fullfile("C:\Users\yoelgo\Documents\GitHub\MP_analyses\MirrorPods_ExpAnalysis\FreqTagging_Figures", n);   % one subfolder per dyad
+    if ~exist(figDir, 'dir'), mkdir(figDir); end
+    saveas(gcf, fullfile(figDir, fname));
 end
 %% --- Hz SNR over time + EEG signal ---
 for i = 1:numel(trls)
